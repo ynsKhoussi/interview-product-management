@@ -33,21 +33,21 @@ public class ProductEntity {
     @Column(name = "sku", nullable = false)
     private String sku;
 
-    @Column(name = "name", nullable = false)
+    @Column(name = "name")
     private String name;
 
     @Column(name = "description")
     private String description;
 
-    @Column(name = "price", nullable = false)
+    @Column(name = "price")
     private BigDecimal price;
 
     @UpdateTimestamp
-    @Column(name = "created_at", nullable = false)
+    @Column(name = "created_at")
     private ZonedDateTime createdAt;
 
     @UpdateTimestamp
-    @Column(name = "updated_at", nullable = false)
+    @Column(name = "updated_at")
     private ZonedDateTime updatedAt;
     
     @OneToOne(cascade = CascadeType.ALL, optional = true)

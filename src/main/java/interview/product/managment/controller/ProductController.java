@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -33,37 +34,42 @@ public class ProductController {
         }
         return ResponseEntity.ok(ProductResponse.fromEntity(product));
     }
-    
+
     @GetMapping(value = "/products")
-    public ResponseEntity<List<ProductResponse>> findProductsBySkus(@RequestParam("skus") String skus) {
-        List<String> skuList = Arrays.asList(skus.split(","));
+    public List<ProductResponse> findProductsBySkus(@RequestParam("skus") List<String> skus) {
+    	
+        List<ProductEntity> products = productService.findProductsBySkus(skus);
 
-        List<ProductEntity> products = productService.findProductsBySkus(skuList);
+        return products.stream().map(entity -> ProductResponse.fromEntity(entity)).toList();
 
-        List<ProductResponse> response = products.stream().map(entity -> ProductResponse.fromEntity(entity)).toList();
-
-        return ResponseEntity.ok(response);
     }
-    
+    // add a dto to insert
     @PostMapping("/product")
-    public ResponseEntity<ProductResponse> createProduct(
-            @RequestBody ProductEntity product
-    ) {
-        ProductEntity saved = productService.createProduct(product);
-        return ResponseEntity.ok(ProductResponse.fromEntity(saved));
+    public ResponseEntity<?> createProduct(@RequestBody ProductRequest request) {
+        try {
+            ProductEntity saved = productService.createProduct(request);
+            return ResponseEntity.ok(ProductResponse.fromEntity(saved));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.status(409).body(e.getMessage());    
+        } catch (Exception e) {
+            return ResponseEntity.status(500).body("Product could not be saved");
+        }
     }
     
-    @PutMapping("/product/{sku}")
-    public ResponseEntity<ProductResponse> updateProduct(
-            @PathVariable String sku,
-            @RequestBody ProductEntity product
-    ) {
-        ProductEntity updated = productService.updateProduct(sku, product);
+    @PatchMapping("/product/{sku}")
+    public ResponseEntity<ProductResponse> updateProduct(@PathVariable String sku, @RequestBody ProductRequest request) {
+    	
+        ProductEntity updated = productService.updateProduct(sku, request);
 
         if (updated == null) {
             return ResponseEntity.notFound().build();
         }
 
         return ResponseEntity.ok(ProductResponse.fromEntity(updated));
+    }
+    
+    @GetMapping("/products/search")
+    public List<ProductResponse> searchProducts(@RequestParam(required = false) String name, @RequestParam(required = false) String description) {
+        return productService.searchProducts(name, description).stream().map(entity -> ProductResponse.fromEntity(entity)).toList();
     }
 }

@@ -6,8 +6,10 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import interview.product.managment.controller.ProductRequest;
 import interview.product.managment.entities.ProductEntity;
 import interview.product.managment.entities.ProductRepository;
+import interview.product.managment.entities.StockEntity;
 
 @Service
 public class ProductService {
@@ -24,34 +26,70 @@ public class ProductService {
     public List<ProductEntity> findProductsBySkus(List<String> skus) {
         return productRepository.findBySkuIn(skus);
     }
-    
-    public ProductEntity createProduct(ProductEntity product) {
+    //adding controllers,
+    public ProductEntity createProduct(ProductRequest request) {
+    	if (productRepository.existsBySku(request.getSku())) {
+            throw new IllegalArgumentException("SKU already exists");
+        }
+    	ProductEntity product = new ProductEntity();
+        product.setSku(request.getSku());
+        product.setName(request.getName());
+        product.setDescription(request.getDescription());
+        product.setPrice(request.getPrice());
+        if (request.getStock() != null) {
+            StockEntity stock = new StockEntity();
+            stock.setQuantity(request.getStock());
+            product.setStock(stock);
+        }
+
         return productRepository.save(product);
     }
     
-    public ProductEntity updateProduct(String sku, ProductEntity input) {
+    public ProductEntity updateProduct(String sku, ProductRequest request) {
 
-        ProductEntity product = productRepository.findBySku(sku);
+    	ProductEntity product = productRepository.findBySku(sku);
         if (product == null) {
             return null;
         }
 
-        if (input.getName() != null) {
-            product.setName(input.getName());
+        if (request.getName() != null) {
+            product.setName(request.getName());
         }
 
-        if (input.getDescription() != null) {
-            product.setDescription(input.getDescription());
+        if (request.getDescription() != null) {
+            product.setDescription(request.getDescription());
         }
 
-        if (input.getPrice() != null) {
-            product.setPrice(input.getPrice());
+        if (request.getPrice() != null) {
+            product.setPrice(request.getPrice());
         }
 
-        if (input.getStock() != null) {
-            product.setStock(input.getStock());
+        if (request.getStock() != null) {
+        	StockEntity stock = new StockEntity();
+            stock.setQuantity(request.getStock());
+            product.setStock(stock);
         }
 
         return productRepository.save(product);
     }
+    
+    public List<ProductEntity> searchProducts(String name, String description) {
+
+        if (name != null && description != null) {
+            return productRepository.findByNameContainingIgnoreCaseAndDescriptionContainingIgnoreCase(name, description);
+        }
+
+        if (name != null) {
+            return productRepository.findByNameContainingIgnoreCase(name);
+        }
+
+        if (description != null) {
+            return productRepository.findByDescriptionContainingIgnoreCase(description);
+        }
+
+        return List.of();
+    }
+    
+    
+    
 }
